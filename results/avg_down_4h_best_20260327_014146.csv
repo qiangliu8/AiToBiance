@@ -1,0 +1,2 @@
+timeframe,trades,win_rate_pct,net_return_pct,avg_trade_pct,max_drawdown_pct,max_adds_used,max_basket_bars_held,avg_add_count,be_or_tp_exit_pct,timeout_exit_pct,catastrophe_exit_pct,htf_invalidation_exit_pct,tp_pct,max_add_count,break_even_enabled,catastrophe_stop_pct,max_basket_bars,require_underwater_for_add,htf_invalidation_exit
+4h,25,0.0,0.0,0.0,0.0,0,2,0.0,100.0,0.0,0.0,0.0,0.0,1,True,,12,True,True

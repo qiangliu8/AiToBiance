@@ -1,0 +1,185 @@
+//@version=5
+strategy("MA Sabres Strategy [ETHUSDT]", shorttitle="MA Sabres Strat", overlay=true, pyramiding=0, process_orders_on_close=true, initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=100, commission_type=strategy.commission.percent, commission_value=0.04)
+
+//------------------------------------------------------------------------------
+// Inputs
+//------------------------------------------------------------------------------
+maType     = input.string("TEMA", "MA Type", options=["SMA", "EMA", "SMMA (RMA)", "HullMA", "WMA", "VWMA", "DEMA", "TEMA", "NONE"], group="MA")
+maLen      = input.int(90, "Length", minval=1, group="MA")
+trendBars  = input.int(25, "Previous Trend Duration", minval=1, group="MA", tooltip="Reversal after x bars in the same direction")
+
+useHtfFilter = input.bool(true, "Enable HTF Filter", group="Multi-Timeframe")
+htfTf        = input.timeframe("240", "HTF Timeframe", group="Multi-Timeframe")
+htfLen       = input.int(90, "HTF MA Length", minval=1, group="Multi-Timeframe")
+
+stopMode        = input.string("Wider of Swing/ATR", "Initial Stop Mode", options=["Swing", "ATR", "Wider of Swing/ATR"], group="Exit")
+swingLookback   = input.int(10, "Swing Lookback", minval=2, group="Exit")
+initialAtrMult  = input.float(2.0, "Initial ATR Multiplier", minval=0.1, step=0.1, group="Exit")
+tp1QtyPercent   = input.float(50.0, "TP1 Qty %", minval=1, maxval=99, step=1, group="Exit")
+tp1RMultiple    = input.float(1.0, "TP1 R Multiple", minval=0.1, step=0.1, group="Exit")
+trailAtrMult    = input.float(1.5, "Runner ATR Trail", minval=0.1, step=0.1, group="Exit")
+useTimeExit     = input.bool(true, "Enable Time Exit", group="Exit")
+maxBarsInTrade  = input.int(12, "Max Bars In Trade", minval=1, group="Exit")
+closeOnHtfFlip  = input.bool(true, "Close On HTF Trend Flip", group="Exit")
+reverseOnSignal = input.bool(true, "Reverse On Opposite Signal", group="Exit")
+
+plotSignals = input.bool(true, "Plot Signals", group="Display")
+plotStops   = input.bool(true, "Plot Stops / Targets", group="Display")
+
+colUp = input.color(#2962ff, "Bullish", group="Colours")
+colDn = input.color(#f23645, "Bearish", group="Colours")
+colMa = input.color(#787b86, "MA", group="Colours")
+
+//------------------------------------------------------------------------------
+// Helpers
+//------------------------------------------------------------------------------
+maCalc(float src, string selectedType, int length) =>
+    ema1 = ta.ema(src, length)
+    ema2 = ta.ema(ema1, length)
+    ema3 = ta.ema(ema2, length)
+    switch selectedType
+        "SMA"        => ta.sma(src, length)
+        "EMA"        => ema1
+        "SMMA (RMA)" => ta.rma(src, length)
+        "HullMA"     => ta.hma(src, length)
+        "WMA"        => ta.wma(src, length)
+        "VWMA"       => ta.vwma(src, length)
+        "DEMA"       => 2.0 * ema1 - ema2
+        "TEMA"       => 3.0 * ema1 - 3.0 * ema2 + ema3
+        => src
+
+calcLongInitialStop(float entryPrice, float currentAtr) =>
+    swingStop = ta.lowest(low, swingLookback)
+    atrStop   = entryPrice - currentAtr * initialAtrMult
+    stopMode == "Swing" ? swingStop : stopMode == "ATR" ? atrStop : math.min(swingStop, atrStop)
+
+calcShortInitialStop(float entryPrice, float currentAtr) =>
+    swingStop = ta.highest(high, swingLookback)
+    atrStop   = entryPrice + currentAtr * initialAtrMult
+    stopMode == "Swing" ? swingStop : stopMode == "ATR" ? atrStop : math.max(swingStop, atrStop)
+
+//------------------------------------------------------------------------------
+// Core calculations
+//------------------------------------------------------------------------------
+ma = maCalc(close, maType, maLen)
+fl = ta.falling(ma, trendBars)
+rs = ta.rising(ma, trendBars)
+up = fl[1] and ma > ma[1]
+dn = rs[1] and ma < ma[1]
+atr = ta.atr(14)
+
+htfClose = request.security(syminfo.tickerid, htfTf, close, lookahead=barmerge.lookahead_off)
+htfMa    = request.security(syminfo.tickerid, htfTf, maCalc(close, maType, htfLen), lookahead=barmerge.lookahead_off)
+htfBull  = htfClose > htfMa and htfMa >= htfMa[1]
+htfBear  = htfClose < htfMa and htfMa <= htfMa[1]
+
+longSignal  = up and (not useHtfFilter or htfBull)
+shortSignal = dn and (not useHtfFilter or htfBear)
+
+//------------------------------------------------------------------------------
+// Entries
+//------------------------------------------------------------------------------
+if longSignal and (strategy.position_size <= 0)
+    if strategy.position_size < 0 and not reverseOnSignal
+        strategy.close("Short", comment="Close short on long signal")
+    else
+        strategy.entry("Long", strategy.long)
+
+if shortSignal and (strategy.position_size >= 0)
+    if strategy.position_size > 0 and not reverseOnSignal
+        strategy.close("Long", comment="Close long on short signal")
+    else
+        strategy.entry("Short", strategy.short)
+
+//------------------------------------------------------------------------------
+// Position state tracking
+//------------------------------------------------------------------------------
+var float longInitialStop  = na
+var float shortInitialStop = na
+var float longTrailStop    = na
+var float shortTrailStop   = na
+var int   entryBar         = na
+
+openedLong  = strategy.position_size > 0 and strategy.position_size[1] <= 0
+openedShort = strategy.position_size < 0 and strategy.position_size[1] >= 0
+closedTrade = strategy.position_size == 0 and strategy.position_size[1] != 0
+
+if openedLong
+    entryBar := bar_index
+    longInitialStop := calcLongInitialStop(strategy.position_avg_price, atr)
+    longTrailStop := strategy.position_avg_price - atr * trailAtrMult
+    shortInitialStop := na
+    shortTrailStop := na
+
+if openedShort
+    entryBar := bar_index
+    shortInitialStop := calcShortInitialStop(strategy.position_avg_price, atr)
+    shortTrailStop := strategy.position_avg_price + atr * trailAtrMult
+    longInitialStop := na
+    longTrailStop := na
+
+if closedTrade
+    entryBar := na
+    longInitialStop := na
+    shortInitialStop := na
+    longTrailStop := na
+    shortTrailStop := na
+
+barsHeld = na(entryBar) ? na : bar_index - entryBar
+
+if strategy.position_size > 0
+    longTrailCandidate = close - atr * trailAtrMult
+    longTrailStop := na(longTrailStop) ? longTrailCandidate : math.max(longTrailStop, longTrailCandidate)
+
+if strategy.position_size < 0
+    shortTrailCandidate = close + atr * trailAtrMult
+    shortTrailStop := na(shortTrailStop) ? shortTrailCandidate : math.min(shortTrailStop, shortTrailCandidate)
+
+longRisk        = strategy.position_size > 0 ? math.max(strategy.position_avg_price - longInitialStop, syminfo.mintick) : na
+shortRisk       = strategy.position_size < 0 ? math.max(shortInitialStop - strategy.position_avg_price, syminfo.mintick) : na
+longTarget1     = strategy.position_size > 0 ? strategy.position_avg_price + longRisk * tp1RMultiple : na
+shortTarget1    = strategy.position_size < 0 ? strategy.position_avg_price - shortRisk * tp1RMultiple : na
+longRunnerStop  = strategy.position_size > 0 ? math.max(longInitialStop, longTrailStop) : na
+shortRunnerStop = strategy.position_size < 0 ? math.min(shortInitialStop, shortTrailStop) : na
+
+//------------------------------------------------------------------------------
+// Exits
+//------------------------------------------------------------------------------
+if strategy.position_size > 0 and not na(longInitialStop)
+    strategy.exit("Long TP1", from_entry="Long", qty_percent=tp1QtyPercent, stop=longInitialStop, limit=longTarget1)
+    strategy.exit("Long Runner", from_entry="Long", qty_percent=100 - tp1QtyPercent, stop=longRunnerStop)
+
+if strategy.position_size < 0 and not na(shortInitialStop)
+    strategy.exit("Short TP1", from_entry="Short", qty_percent=tp1QtyPercent, stop=shortInitialStop, limit=shortTarget1)
+    strategy.exit("Short Runner", from_entry="Short", qty_percent=100 - tp1QtyPercent, stop=shortRunnerStop)
+
+if useTimeExit and strategy.position_size > 0 and not na(barsHeld) and barsHeld >= maxBarsInTrade
+    strategy.close("Long", comment="Time exit")
+
+if useTimeExit and strategy.position_size < 0 and not na(barsHeld) and barsHeld >= maxBarsInTrade
+    strategy.close("Short", comment="Time exit")
+
+if closeOnHtfFlip and strategy.position_size > 0 and useHtfFilter and htfBear
+    strategy.close("Long", comment="HTF flip exit")
+
+if closeOnHtfFlip and strategy.position_size < 0 and useHtfFilter and htfBull
+    strategy.close("Short", comment="HTF flip exit")
+
+//------------------------------------------------------------------------------
+// Plots
+//------------------------------------------------------------------------------
+plot(ma, "MA", color=colMa, linewidth=2)
+plot(plotStops and strategy.position_size > 0 ? longInitialStop : na, "Long Initial Stop", color=color.new(colDn, 0), style=plot.style_linebr)
+plot(plotStops and strategy.position_size < 0 ? shortInitialStop : na, "Short Initial Stop", color=color.new(colUp, 0), style=plot.style_linebr)
+plot(plotStops and strategy.position_size > 0 ? longRunnerStop : na, "Long Runner Stop", color=color.new(colDn, 40), style=plot.style_linebr)
+plot(plotStops and strategy.position_size < 0 ? shortRunnerStop : na, "Short Runner Stop", color=color.new(colUp, 40), style=plot.style_linebr)
+plot(plotStops and strategy.position_size > 0 ? longTarget1 : na, "Long TP1", color=color.new(colUp, 20), style=plot.style_linebr)
+plot(plotStops and strategy.position_size < 0 ? shortTarget1 : na, "Short TP1", color=color.new(colDn, 20), style=plot.style_linebr)
+
+plotshape(plotSignals and up ? low[1] : na, "Bullish Reversal", color=colUp, location=location.absolute, style=shape.circle, size=size.tiny, offset=-1)
+plotshape(plotSignals and dn ? high[1] : na, "Bearish Reversal", color=colDn, location=location.absolute, style=shape.circle, size=size.tiny, offset=-1)
+
+bgcolor(useHtfFilter and htfBull ? color.new(colUp, 92) : useHtfFilter and htfBear ? color.new(colDn, 92) : na, title="HTF Bias")
+
+alertcondition(longSignal, "MA Sabres Long", "MA Sabres long setup")
+alertcondition(shortSignal, "MA Sabres Short", "MA Sabres short setup")
