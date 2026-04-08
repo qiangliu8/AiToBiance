@@ -1,0 +1,28 @@
+{
+  "symbol": "ETHUSDT",
+  "author": "小强",
+  "post_index": "",
+  "previous_thesis": "等待 ETH 在关键分界附近给出方向确认，再决定按延续还是按回撤节奏处理。",
+  "previous_levels": "1H 分界、上方最近一档压力和下方最近一档支撑。",
+  "previous_status": "生效中",
+  "timeframes": {
+    "trigger": "1h",
+    "trend": "4h",
+    "macro": "1d",
+    "execution": "15m"
+  },
+  "level_config": {
+    "level_lookback_1h": 72,
+    "level_lookback_4h": 30,
+    "atr_period": 14
+  },
+  "narrative_preferences": {
+    "bias_labels": [
+      "多头延续",
+      "空头延续",
+      "震荡整理",
+      "转折过渡"
+    ],
+    "focus": "持续跟踪 ETHUSDT 的结构变化与关键位得失"
+  }
+}

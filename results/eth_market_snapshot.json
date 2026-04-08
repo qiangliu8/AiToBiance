@@ -1,0 +1,47 @@
+{
+  "symbol": "ETHUSDT",
+  "lookback_days": 120,
+  "generated_at": "2026-04-08 07:08:00 UTC",
+  "intervals": [
+    {
+      "interval": "15m",
+      "bars": 11520,
+      "latest_open_time": 1775631600000,
+      "latest_open_time_iso": "2026-04-08 07:00:00 UTC",
+      "latest_close": 2246.93,
+      "latest_high": 2247.69,
+      "latest_low": 2244.63,
+      "latest_volume": 1091.0953
+    },
+    {
+      "interval": "1h",
+      "bars": 2880,
+      "latest_open_time": 1775631600000,
+      "latest_open_time_iso": "2026-04-08 07:00:00 UTC",
+      "latest_close": 2247.0,
+      "latest_high": 2247.69,
+      "latest_low": 2244.63,
+      "latest_volume": 1093.0285
+    },
+    {
+      "interval": "4h",
+      "bars": 720,
+      "latest_open_time": 1775620800000,
+      "latest_open_time_iso": "2026-04-08 04:00:00 UTC",
+      "latest_close": 2246.3,
+      "latest_high": 2253.86,
+      "latest_low": 2234.68,
+      "latest_volume": 41224.9828
+    },
+    {
+      "interval": "1d",
+      "bars": 120,
+      "latest_open_time": 1775606400000,
+      "latest_open_time_iso": "2026-04-08 00:00:00 UTC",
+      "latest_close": 2232.61,
+      "latest_high": 2251.39,
+      "latest_low": 2228.24,
+      "latest_volume": 60845.2035
+    }
+  ]
+}

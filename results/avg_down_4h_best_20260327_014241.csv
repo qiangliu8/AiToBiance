@@ -1,2 +1,0 @@
-timeframe,trades,win_rate_pct,net_return_pct,avg_trade_pct,max_drawdown_pct,max_adds_used,max_basket_bars_held,avg_add_count,be_or_tp_exit_pct,timeout_exit_pct,catastrophe_exit_pct,htf_invalidation_exit_pct,tp_pct,max_add_count,break_even_enabled,catastrophe_stop_pct,max_basket_bars,require_underwater_for_add,htf_invalidation_exit
-4h,19,57.89473684210527,43.55083991174953,2.011477242312097,7.72045680436839,1,12,0.21052631578947367,15.789473684210526,84.21052631578947,0.0,0.0,0.08,1,True,,12,True,True

@@ -1,0 +1,33 @@
+{
+  "post_index": "",
+  "author": "小强",
+  "previous_thesis": "等待 ETH 在关键分界附近给出方向确认，再决定按延续还是按回撤节奏处理。",
+  "previous_levels": "1H 分界、上方最近一档压力和下方最近一档支撑。",
+  "previous_status": "生效中",
+  "current_bias": "多头延续",
+  "continuation_condition": "2163 上方",
+  "main_path": "2274 / 2290 区域",
+  "reversal_condition": "2163 下方",
+  "fallback_path": "回踩 2022 / 2005 一带重新整理",
+  "support": "2022 / 2005",
+  "resistance": "2274 / 2290",
+  "divider": "2163",
+  "strategy_line": "先看 2163 上方的延续质量，不追高，等回踩确认后再处理上方 2274 / 2290",
+  "analysis_mode": "normal",
+  "change_summary": "",
+  "meta": {
+    "symbol": "ETHUSDT",
+    "generated_at": "2026-04-08 07:08:17 UTC",
+    "latest_price_1h": 2247.0,
+    "latest_price_15m": 2246.92,
+    "ema20_1h": 2189.71,
+    "ema50_1h": 2147.86,
+    "ema20_4h": 2135.74,
+    "ema50_4h": 2103.01,
+    "ema20_1d": 2101.07,
+    "atr_1h": 20.54,
+    "bias_reason": "1H 和 4H 都维持在趋势均线上方，结构偏向继续上探。",
+    "market_snapshot_generated_at": "2026-04-08 07:08:00 UTC",
+    "latest_1h_open_time": "2026-04-08 07:00:00 UTC"
+  }
+}
